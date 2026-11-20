@@ -26,13 +26,16 @@ return {
                     strings = "bold",
                 },
             })
-            vim.cmd("colorscheme vague")
+            -- vim.cmd("colorscheme vague")
         end,
     },
     {
         "nickkadutskyi/jb.nvim",
         lazy = false,
         priority = 1000,
-        config = true,
+        config = function()
+            require("jb").setup({ transparent = true })
+            vim.cmd("colorscheme jb")
+        end,
     },
 }
