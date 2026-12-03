@@ -17,6 +17,33 @@ return {
 
             local border = "rounded"
 
+            local function center_cursor()
+                vim.cmd("normal! zz")
+            end
+
+            -- Telescope LSP pickers jump straight to a single result through show_document,
+            -- which has no post-jump hook, so center there.
+            local show_document = vim.lsp.util.show_document
+            ---@diagnostic disable-next-line: duplicate-set-field
+            vim.lsp.util.show_document = function(location, position_encoding, show_opts)
+                local jumped = show_document(location, position_encoding, show_opts)
+                if jumped and (show_opts or {}).focus ~= false then
+                    center_cursor()
+                end
+                return jumped
+            end
+
+            local function telescope_lsp(picker)
+                return function()
+                    require("telescope.builtin")[picker]({
+                        attach_mappings = function()
+                            require("telescope.actions.set").select:enhance({ post = center_cursor })
+                            return true
+                        end,
+                    })
+                end
+            end
+
             vim.api.nvim_create_autocmd("LspAttach", {
                 group = vim.api.nvim_create_augroup("UserLspConfig", {}),
                 callback = function(ev)
@@ -47,19 +74,19 @@ return {
 
                     -- set keybinds
                     opts.desc = "Show LSP references"
-                    keymap.set("n", "gr", "<cmd>Telescope lsp_references<CR>", opts) -- show definition, references
+                    keymap.set("n", "gr", telescope_lsp("lsp_references"), opts) -- show definition, references
 
                     opts.desc = "Go to declaration"
                     keymap.set("n", "gD", vim.lsp.buf.declaration, opts) -- go to declaration
 
                     opts.desc = "Show LSP definitions"
-                    keymap.set("n", "gd", "<cmd>Telescope lsp_definitions<CR>", opts) -- show lsp definitions
+                    keymap.set("n", "gd", telescope_lsp("lsp_definitions"), opts) -- show lsp definitions
 
                     opts.desc = "Show LSP implementations"
-                    keymap.set("n", "gi", "<cmd>Telescope lsp_implementations<CR>", opts) -- show lsp implementations
+                    keymap.set("n", "gi", telescope_lsp("lsp_implementations"), opts) -- show lsp implementations
 
                     opts.desc = "Show LSP type definitions"
-                    keymap.set("n", "gt", "<cmd>Telescope lsp_type_definitions<CR>", opts) -- show lsp type definitions
+                    keymap.set("n", "gt", telescope_lsp("lsp_type_definitions"), opts) -- show lsp type definitions
 
                     opts.desc = "See available code actions"
                     keymap.set({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, opts) -- see available code actions, in visual mode will apply to selection
