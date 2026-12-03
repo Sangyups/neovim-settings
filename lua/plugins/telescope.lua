@@ -56,6 +56,25 @@ return {
             builtin.live_grep(picker_opts)
         end
 
+        local function get_visual_selection()
+            local mode = vim.fn.mode()
+            local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = mode })
+            vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+            return vim.trim(table.concat(lines, " "))
+        end
+
+        local function with_cursor_text(picker, opt_key)
+            return function()
+                local text
+                if vim.fn.mode():match("^[vV\22]") then
+                    text = get_visual_selection()
+                else
+                    text = vim.fn.expand("<cword>")
+                end
+                picker({ [opt_key or "default_text"] = text })
+            end
+        end
+
         telescope.setup({
             defaults = {
                 path_display = { "smart" },
@@ -78,7 +97,24 @@ return {
         keymap.set("n", "<leader>fr", "<cmd>Telescope oldfiles<cr>", { desc = "Fuzzy find recent files" })
         keymap.set("n", "<leader>fg", "<cmd>Telescope git_files<cr>", { desc = "Fuzzy find git files" })
         keymap.set("n", "<leader>fw", live_grep_with_last_query, { desc = "Find string in cwd" })
-        keymap.set("n", "<leader>fc", "<cmd>Telescope grep_string<cr>", { desc = "Find string under cursor in cwd" })
+        keymap.set(
+            { "n", "x" },
+            "<leader>fcw",
+            with_cursor_text(builtin.grep_string, "search"),
+            { desc = "Find string under cursor or selection in cwd" }
+        )
+        keymap.set(
+            { "n", "x" },
+            "<leader>fcf",
+            with_cursor_text(builtin.find_files),
+            { desc = "Fuzzy find files matching word under cursor or selection" }
+        )
+        keymap.set(
+            { "n", "x" },
+            "<leader>fcs",
+            with_cursor_text(builtin.lsp_dynamic_workspace_symbols),
+            { desc = "Find workspace symbols matching word under cursor or selection" }
+        )
         keymap.set("n", "<leader>fh", "<cmd>Telescope help_tags<cr>", { desc = "Fuzzy find help files" })
         keymap.set(
             "n",
