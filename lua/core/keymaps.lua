@@ -79,6 +79,19 @@ keymap.set("n", "˙", "<cmd>bprev<CR>")
 keymap.set("n", "¬", "<cmd>bnext<CR>")
 
 -- delete all buffers but current
-vim.cmd([[
-  command! -nargs=0 Bda lua vim.api.nvim_command(':%bd | e# | bd#')
-]])
+vim.api.nvim_create_user_command("Bda", function()
+    local cur = vim.api.nvim_get_current_buf()
+    local skipped = 0
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if buf ~= cur and vim.bo[buf].buflisted then
+            if vim.bo[buf].modified then
+                skipped = skipped + 1
+            else
+                vim.api.nvim_buf_delete(buf, {})
+            end
+        end
+    end
+    if skipped > 0 then
+        vim.notify(("Bda: skipped %d modified buffer(s)"):format(skipped), vim.log.levels.WARN)
+    end
+end, {})
