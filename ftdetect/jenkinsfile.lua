@@ -1,5 +1,5 @@
 vim.filetype.add({
-    extension = {
-        jenkinsfile = "groovy",
+    pattern = {
+        [".*[Jj]enkinsfile.*"] = "groovy",
     },
 })
