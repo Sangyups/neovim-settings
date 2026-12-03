@@ -80,5 +80,11 @@ return {
         keymap.set("n", "<leader>fw", live_grep_with_last_query, { desc = "Find string in cwd" })
         keymap.set("n", "<leader>fc", "<cmd>Telescope grep_string<cr>", { desc = "Find string under cursor in cwd" })
         keymap.set("n", "<leader>fh", "<cmd>Telescope help_tags<cr>", { desc = "Fuzzy find help files" })
+        keymap.set(
+            "n",
+            "<leader>fs",
+            "<cmd>Telescope lsp_dynamic_workspace_symbols<cr>",
+            { desc = "Find symbols in workspace" }
+        )
     end,
 }
