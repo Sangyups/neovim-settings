@@ -67,10 +67,10 @@ return {
                         },
                     })
 
-                    -- Keep Java inlay hints disabled for the Neovim crash workaround:
+                    -- Keep inlay hints disabled on buffers with jdtls attached for the Neovim crash workaround:
                     -- https://github.com/neovim/neovim/issues/36318.
-                    local is_java = vim.bo[ev.buf].filetype == "java"
-                    vim.lsp.inlay_hint.enable(not is_java, { bufnr = ev.buf })
+                    local has_jdtls = #vim.lsp.get_clients({ bufnr = ev.buf, name = "jdtls" }) > 0
+                    vim.lsp.inlay_hint.enable(not has_jdtls, { bufnr = ev.buf })
 
                     -- set keybinds
                     opts.desc = "Show LSP references"

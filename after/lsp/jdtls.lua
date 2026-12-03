@@ -48,7 +48,37 @@ local settings = {
     },
 }
 
+local function is_gradle_script(name)
+    return name:match("%.gradle$") or name:match("%.gradle%.kts$")
+end
+
 return {
+    -- Config and build files of a Java project are attached too, so the project's jdtls client
+    -- starts or stays available from them.
+    filetypes = { "java", "xml", "yaml", "jproperties", "groovy", "kotlin" },
+    root_dir = function(bufnr, on_dir)
+        local root_markers = vim.lsp.config.jdtls.root_markers
+        local filetype = vim.bo[bufnr].filetype
+        if filetype ~= "java" then
+            if
+                (filetype == "groovy" or filetype == "kotlin")
+                and not is_gradle_script(vim.api.nvim_buf_get_name(bufnr))
+            then
+                return
+            end
+            -- Build markers only: with .git, config files of non-Java repositories would start jdtls.
+            local build_markers = vim.iter(root_markers)
+                :flatten()
+                :filter(function(marker)
+                    return marker ~= ".git"
+                end)
+                :totable()
+            if not vim.fs.root(bufnr, build_markers) then
+                return
+            end
+        end
+        on_dir(vim.fs.root(bufnr, root_markers))
+    end,
     cmd = function(dispatchers, config)
         -- Projects with the same directory name must have separate workspaces.
         local root = config.root_dir or vim.fn.getcwd()
